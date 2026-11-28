@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Weather overview</p>
+    <h1>{{ loc.name if loc else "Weather Dashboard" }}</h1>
+  </div>
+  {% if locs %}
+  <form method="get" class="location-picker" aria-label="Choose location">
+    <label for="loc-select">Location</label>
+    <select name="location_id" id="loc-select">
+      {% for l in locs %}<option value="{{ l.id }}" {{ 'selected' if l.id == loc_id }}>{{ l.name }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+
+{% if empty or not locs %}
+  <section class="metric empty-state">
+    <h2>No active locations</h2>
+    <p>Add a location to begin collecting observations and forecasts.</p>
+  </section>
+{% else %}
+  {% if cur %}
+  <p class="small update-time">Last observation:
+    {{ cur.observed_at | local(locs|selectattr('id','equalto',loc_id)|map(attribute='timezone')|first) }}
+  </p>
+  <section class="grid metric-grid" aria-label="Current conditions">
+    <article class="metric current-card">
+      <h2>Temperature</h2><p class="big">{{ cur.temperature_c if cur.temperature_c is not none else "—" }}<span>°C</span></p>
+    </article>
+    <article class="metric current-card">
+      <h2>Humidity</h2><p class="big">{{ cur.humidity_percent if cur.humidity_percent is not none else "—" }}<span>%</span></p>
+    </article>
+    <article class="metric current-card">
+      <h2>Wind</h2><p class="big">{{ cur.wind_speed_kmh if cur.wind_speed_kmh is not none else "—" }}<span>km/h</span></p>
+    </article>
+    <article class="metric current-card">
+      <h2>Pressure</h2><p class="big">{{ cur.pressure_hpa if cur.pressure_hpa is not none else "—" }}<span>hPa</span></p>
+    </article>
+  </section>
+  {% else %}
+  <section class="metric"><p>No observations stored yet.</p></section>
+  {% endif %}
+
+  <section class="metric chart-card">
+    <div class="section-heading"><h2>Next 24 hours</h2><span>ML nowcast</span></div>
+    <canvas id="forecastChart" data-url="{{ url_for('api.forecast', location_id=loc_id) }}" aria-label="24-hour temperature and rain forecast"></canvas>
+  </section>
+
+  <section class="metric">
+    <div class="section-heading"><h2>7-day forecast</h2><span>Provider NWP</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Min °C</th><th>Max °C</th><th>Rain chance</th></tr></thead>
+        <tbody>{% for d in daily %}<tr><td>{{ d.valid_date }}</td><td>{{ d.temp_min_c }}</td><td>{{ d.temp_max_c }}</td>
+          <td>{{ (d.precipitation_probability_max * 100) | round | int if d.precipitation_probability_max is not none else '-' }}%</td></tr>
+        {% else %}<tr><td colspan="4">No forecast data.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="metric">
+    <div class="section-heading"><h2>Weather alerts</h2><span>{{ alerts|length }} active</span></div>
+    {% for a in alerts %}
+      <article class="alert {{ a.severity }}"><strong>{{ a.title }}</strong><p>{{ a.description }}</p></article>
+    {% else %}<p>No active alerts.</p>{% endfor %}
+  </section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

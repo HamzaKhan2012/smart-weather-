@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Prediction detail</p><h1>Forecast: {{ loc.name if loc else '' }}</h1></div></div>
+{% if not loc %}
+  <section class="metric empty-state"><h2>No locations</h2><p>No monitored locations are available.</p></section>
+{% else %}
+<section class="metric">
+  <div class="section-heading"><h2>Hourly forecast</h2><span>{{ hourly[0].model_name if hourly else 'No model data' }}</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Valid (local)</th><th>Lead h</th><th>Temp °C</th><th>Humidity %</th><th>Wind km/h</th><th>Rain probability</th><th>Rain mm</th></tr></thead>
+    <tbody>{% for r in hourly %}<tr>
+      <td>{{ r.valid_at | local(loc.timezone) }}</td><td>{{ r.lead_h | int }}</td>
+      <td>{{ r.temperature_c if r.temperature_c is not none else '-' }}</td><td>{{ r.humidity_percent if r.humidity_percent is not none else '-' }}</td>
+      <td>{{ r.wind_speed_kmh if r.wind_speed_kmh is not none else '-' }}</td>
+      <td>{{ '%.0f' % (r.precipitation_probability * 100) if r.precipitation_probability is not none else '-' }}{% if r.precipitation_probability is not none %}%{% endif %}</td>
+      <td>{{ r.precipitation_mm if r.precipitation_mm is not none else '-' }}</td>
+    </tr>{% else %}<tr><td colspan="7">No hourly forecast data.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="metric">
+  <div class="section-heading"><h2>Daily forecast</h2><span>Provider NWP</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Min °C</th><th>Max °C</th><th>Rain mm</th><th>Rain chance</th><th>Source</th></tr></thead>
+    <tbody>{% for d in daily %}<tr><td>{{ d.valid_date }}</td><td>{{ d.temp_min_c }}</td><td>{{ d.temp_max_c }}</td>
+      <td>{{ d.precipitation_sum_mm if d.precipitation_sum_mm is not none else '-' }}</td>
+      <td>{{ '%.0f' % (d.precipitation_probability_max * 100) if d.precipitation_probability_max is not none else '-' }}{% if d.precipitation_probability_max is not none %}%{% endif %}</td>
+      <td>{{ d.model_type }}</td></tr>{% else %}<tr><td colspan="6">No daily forecast data.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

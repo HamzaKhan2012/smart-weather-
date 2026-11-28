@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Stored observations</p><h1>Weather history</h1></div></div>
+<section class="metric">
+  <form method="get" class="filter-row">
+    <input type="hidden" name="location_id" value="{{ loc_id }}">
+    <label>Start <input type="date" name="start" value="{{ start }}"></label>
+    <label>End <input type="date" name="end" value="{{ end }}"></label>
+    <button type="submit">Apply</button>
+    <a class="button-secondary" href="{{ url_for('history.export_csv', location_id=loc_id) }}">Export CSV</a>
+  </form>
+</section>
+<section class="metric">
+  <p class="small">{{ total }} records</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Observed (UTC)</th><th>Temperature °C</th><th>Humidity %</th><th>Pressure hPa</th><th>Wind km/h</th><th>Rain mm</th><th>Quality</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td>{{ r.observed_at }}</td><td>{{ r.temperature_c }}</td><td>{{ r.humidity_percent }}</td>
+      <td>{{ r.pressure_hpa }}</td><td>{{ r.wind_speed_kmh }}</td><td>{{ r.precipitation_mm }}</td>
+      <td><span class="status {{ 'status-bad' if r.quality_flag else 'status-good' }}">{{ 'Flagged' if r.quality_flag else 'Good' }}</span></td>
+    </tr>{% else %}<tr><td colspan="7">No observations match these filters.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="History pages">
+    {% for p in range(1, pages + 1) %}
+      <a class="{{ 'active' if p == page }}" href="{{ url_for('history.index', location_id=loc_id, start=start, end=end, page=p) }}">{{ p }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
